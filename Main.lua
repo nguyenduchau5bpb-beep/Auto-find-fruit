@@ -29,7 +29,7 @@ local LocalPlayer = Players.LocalPlayer
 pcall(function()
     StarterGui:SetCore("SendNotification", {
         Title = "👻 GHOST PRO MAX LOADED",
-        Text = "Chế độ Treo Máy Thần Thánh & Tiết Kiệm Phần Cứng đã bật!",
+        Text = "Chế độ cày trái đã bật!",
         Duration = 7
     })
 end)
@@ -155,7 +155,7 @@ local Settings = {
     MaxBringAttempts = 10,
     BringDistance = 60,
     AutoHop = true,
-    HopDelay = 20,
+    HopDelay = 10,
     UseBypassTeleport = true,
     Noclip = true,
     TeleportSpeed = 350,
