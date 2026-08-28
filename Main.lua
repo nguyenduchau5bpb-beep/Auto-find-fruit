@@ -1,7 +1,21 @@
-if not game:IsLoaded() then game.Loaded:Wait() end
+-- [[ CẤU HÌNH SCRIPT (GETGENV) ]]
+repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer
 
-local RunService = game:GetService("RunService")
+getgenv().Team = "Marines"        -- Tự động chọn phe Hải quân
+getgenv().team = "Marines"        -- Đồng bộ biến team Hải quân
+getgenv().Hide_Menu = false      -- Hiển thị menu script
+getgenv().Auto_Execute = true     -- Bật tự động chạy lại khi đổi server
+
+-- [[ MRGHOST ENGINE - ANTI-AFK & AUTO-REJOIN GOD EDITION (PRO MAX) ]]
 local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local TeleportService = game:GetService("TeleportService")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
@@ -11,6 +25,112 @@ local Lighting = game:GetService("Lighting")
 
 local LocalPlayer = Players.LocalPlayer
 
+-- Notification
+pcall(function()
+    StarterGui:SetCore("SendNotification", {
+        Title = "👻 GHOST PRO MAX LOADED",
+        Text = "Chế độ Treo Máy Thần Thánh & Tiết Kiệm Phần Cứng đã bật!",
+        Duration = 7
+    })
+end)
+
+-- 1. HOOK METATABLE: Chống các Script Local của Game tự động Kick
+local oldNamecall
+if hookmetamethod then
+    oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+        local method = getnamecallmethod()
+        if not checkcaller() and (method == "Kick" or method == "kick") then
+            print("[MrGhost Pro Max] Đã chặn yêu cầu Kick từ Game!")
+            return nil
+        end
+        return oldNamecall(self, ...)
+    end))
+end
+
+-- 2. DISABLE CONNECTIONS: Ngắt hoàn toàn sự kiện Idled gốc của Roblox
+if getconnections then
+    for _, conn in pairs(getconnections(LocalPlayer.Idled)) do
+        if conn.Disable then conn:Disable() elseif conn.Disconnect then conn:Disconnect() end
+    end
+end
+
+-- 3. HARDWARE & GPU SAVER: Treo đêm mát máy (Tắt Render 3D & Giảm FPS khi tab ra ngoài)
+local originalFps = 60
+pcall(function()
+    UserInputService.WindowFocused:Connect(function()
+        RunService:Set3dRenderingEnabled(true)
+        if setfpscap then setfpscap(originalFps) end
+    end)
+
+    UserInputService.WindowFocusReleased:Connect(function()
+        RunService:Set3dRenderingEnabled(false) -- Tắt đồ họa 3D khi tab ra ngoài -> GPU về 0%
+        if setfpscap then setfpscap(15) end       -- Hạ FPS xuống 15
+    end)
+end)
+
+-- 4. MULTI-LAYER INPUT INJECTION: Giả lập thao tác ngẫu nhiên
+LocalPlayer.Idled:Connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new(0, 0))
+end)
+
+task.spawn(function()
+    while task.wait(math.random(10, 20)) do
+        pcall(function()
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.RightShift, false, game)
+            task.wait(0.05)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.RightShift, false, game)
+
+            VirtualUser:CaptureController()
+            VirtualUser:Button2Down(Vector2.new(10, 10), workspace.CurrentCamera.CFrame)
+            task.wait(0.02)
+            VirtualUser:Button2Up(Vector2.new(10, 10), workspace.CurrentCamera.CFrame)
+        end)
+    end
+end)
+
+-- 5. ULTIMATE AUTO-REJOIN: Tự động kết nối lại khi văng game
+local function safeRejoin()
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = "🚨 Mất Kết Nối!",
+            Text = "Đang tự động kết nối lại Server sau 3 giây...",
+            Duration = 10
+        })
+    end)
+    task.wait(3)
+    if #Players:GetPlayers() <= 1 then
+        TeleportService:Teleport(game.PlaceId, LocalPlayer)
+    else
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    end
+end
+
+local promptOverlay = CoreGui:FindFirstChild("RobloxPromptGui") and CoreGui.RobloxPromptGui:FindFirstChild("promptOverlay")
+if promptOverlay then
+    promptOverlay.ChildAdded:Connect(function(child)
+        if child.Name == "ErrorPrompt" then
+            safeRejoin()
+        end
+    end)
+end
+
+GuiService.ErrorMessageChanged:Connect(function(errorMessage)
+    if errorMessage and #errorMessage > 0 then
+        safeRejoin()
+    end
+end)
+
+-- 6. AUTO GARBAGE COLLECTOR & RAM CLEANER: Dọn dẹp RAM liên tục
+task.spawn(function()
+    while task.wait(180) do
+        collectgarbage("collect")
+    end
+end)
+
+print("[MrGhost PRO MAX] GOD EDITION ENGINE LOADED SUCCESSFULLY!")
+
+-- [[ SCRIPT AUTO FIND FRUIT - MRGHOST HUB VIP ]]
 local SeaIDs = {
     [1] = {2753915549, 85211729168715},
     [2] = {4442272183, 79091703265657},
@@ -31,11 +151,11 @@ end
 
 local Settings = {
     StoreF_Save = true,
-    DesiredTeam = "Marines",
+    DesiredTeam = getgenv().Team or "Marines",
     MaxBringAttempts = 10,
     BringDistance = 60,
     AutoHop = true,
-    HopDelay = 5,
+    HopDelay = 20,
     UseBypassTeleport = true,
     Noclip = true,
     TeleportSpeed = 350,
@@ -73,10 +193,10 @@ _G.SetConfig = function(key, value)
             _G.MaxBringAttempts = value
         end
         SaveSettings()
-        print("[Config] ÄĂ£ cáº­p nháº­t", key, "=", value)
+        print("[Config] Đã cập nhật", key, "=", value)
         return true
     else
-        warn("[Config] KhĂ´ng tĂ¬m tháº¥y key:", key)
+        warn("[Config] Không tìm thấy key:", key)
         return false
     end
 end
@@ -204,14 +324,7 @@ end
 
 local popStatus = createDynamicIsland()
 if not popStatus then
-    popStatus = function(text, hold) print("[longhihi Find Fruit]", text) end
-end
-
-if Settings.AutoReconnect then
-    pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/RenjiYuusei/Kasumi-Store/main/source/autorejoin.lua"))()
-        print("[AutoReconnect] ÄĂ£ kĂ­ch hoáº¡t!")
-    end)
+    popStatus = function(text, hold) print("[mrghost hub VIP]", text) end
 end
 
 local function GetCommF()
@@ -268,7 +381,7 @@ end
 local function GetSpawnPoint(pos)
     local spawns = Workspace:FindFirstChild("_WorldOrigin") and
                    Workspace._WorldOrigin:FindFirstChild("PlayerSpawns") and
-                   Workspace._WorldOrigin.PlayerSpawns:FindFirstChild(LocalPlayer.Team and LocalPlayer.Team.Name or "Pirates")
+                   Workspace._WorldOrigin.PlayerSpawns:FindFirstChild(LocalPlayer.Team and LocalPlayer.Team.Name or Settings.DesiredTeam)
     if not spawns then return nil end
     local posVec = typeof(pos) == "CFrame" and pos.Position or pos
     for _, v in ipairs(spawns:GetChildren()) do
@@ -328,7 +441,7 @@ local function GetBypassCFrame(targetPos)
     if not hrp then return nil end
     local spawns = Workspace:FindFirstChild("_WorldOrigin") and
                    Workspace._WorldOrigin:FindFirstChild("PlayerSpawns") and
-                   Workspace._WorldOrigin.PlayerSpawns:FindFirstChild(LocalPlayer.Team and LocalPlayer.Team.Name or "Pirates")
+                   Workspace._WorldOrigin.PlayerSpawns:FindFirstChild(LocalPlayer.Team and LocalPlayer.Team.Name or Settings.DesiredTeam)
     if not spawns then return nil end
     local currentSpawn = GetSpawnPoint(hrp)
     local targetVec = Convert_CFrame(targetPos).Position
@@ -460,8 +573,8 @@ local function TeleportToSea(seaIndex)
 end
 
 local function runMainScript()
-    print("longhihi FIND FRUIT LOADED!")
-    popStatus("longhihi Find Fruit Loaded", 1.5)
+    print("mrghost hub VIP LOADED!")
+    popStatus("mrghost hub VIP Loaded", 1.5)
 
     local player = Players.LocalPlayer
 
@@ -961,4 +1074,4 @@ local function runMainScript()
     end
 end
 
-task.spawn(runMainScript) 
+task.spawn(runMainScript)
