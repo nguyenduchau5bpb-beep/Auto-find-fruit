@@ -70,12 +70,12 @@ end
 -- Thông báo khởi động
 sendWebhookNotification("👻 SCRIPT LOADED SUCCESSFULLY", {
     {name = "🟢 Trạng thái", value = "`Đã kích hoạt chế độ tự động săn trái, treo máy & báo cáo định kỳ 5 phút!`", inline = false}
-}, 3066993) -- Xanh lá
+}, 3066993)
 
 pcall(function()
     StarterGui:SetCore("SendNotification", {
         Title = "👻 GHOST PRO MAX LOADED",
-        Text = "Chế độ Treo Máy & Webhook 5 Phút Đã Bật!",
+        Text = "Chế độ Treo Máy & Webhook Săn Trái Đã Bật!",
         Duration = 7
     })
 end)
@@ -134,7 +134,7 @@ end)
 local function safeRejoin()
     sendWebhookNotification("🚨 CẢNH BÁO DISCONNECT", {
         {name = "⚠️ Lỗi", value = "`Tài khoản bị ngắt kết nối! Đang tiến hành kết nối lại...`", inline = false}
-    }, 16711680) -- Đỏ
+    }, 16711680)
     task.wait(3)
     if #Players:GetPlayers() <= 1 then
         TeleportService:Teleport(game.PlaceId, LocalPlayer)
@@ -154,15 +154,15 @@ GuiService.ErrorMessageChanged:Connect(function(errorMessage)
     if errorMessage and #errorMessage > 0 then safeRejoin() end
 end)
 
--- [[ TÍNH NĂNG BÁO CÁO STATUS ĐỊNH KỲ MỖI 5 PHÚT ]]
+-- [[ BÁO CÁO STATUS ĐỊNH KỲ MỖI 5 PHÚT ]]
 task.spawn(function()
     while true do
-        task.wait(300) -- 300 giây = 5 phút
+        task.wait(300)
         pcall(function()
             sendWebhookNotification("⏰ BÁO CÁO STATUS ĐỊNH KỲ (5 PHÚT)", {
                 {name = "🟢 Tình trạng", value = "`Acc vẫn đang treo máy săn trái bình thường!`", inline = false},
                 {name = "📊 Tổng số trái đã lụm", value = "`" .. tostring(getgenv().TotalFruitCollected) .. " Trái`", inline = true}
-            }, 3447003) -- Xanh dương
+            }, 3447003)
         end)
     end
 end)
@@ -174,7 +174,7 @@ local Settings = {
     MaxBringAttempts = 10,
     BringDistance = 60,
     AutoHop = true,
-    HopDelay = 10,
+    HopDelay = 10, -- Đã chỉnh 10 giây chuẩn
     UseBypassTeleport = true,
     Noclip = true,
     TeleportSpeed = 350,
@@ -191,9 +191,15 @@ end
 _G.StoreF = Settings.StoreF_Save
 _G.MaxBringAttempts = Settings.MaxBringAttempts
 
+-- [[ KHÔI PHỤC THANH DYNAMIC ISLAND HIỂN THỊ TRẠNG THÁI TRÊN MÀN HÌNH ]]
 local function createDynamicIsland()
     local player = Players.LocalPlayer
     local playerGui = player:FindFirstChild("PlayerGui") or Instance.new("ScreenGui", player)
+    
+    if playerGui:FindFirstChild("DynamicIslandGui") then
+        playerGui.DynamicIslandGui:Destroy()
+    end
+
     local screenGui = Instance.new("ScreenGui")
     screenGui.Name = "DynamicIslandGui"
     screenGui.ResetOnSpawn = false
@@ -203,8 +209,8 @@ local function createDynamicIsland()
     local island = Instance.new("Frame")
     island.Name = "Island"
     island.AnchorPoint = Vector2.new(0.5, 0)
-    island.Position = UDim2.new(0.5, 0, 0, 10)
-    island.Size = UDim2.new(0, 36, 0, 36)
+    island.Position = UDim2.new(0.5, 0, 0, 15)
+    island.Size = UDim2.new(0, 240, 0, 36) -- Đủ rộng để hiện chữ dài
     island.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
     island.BackgroundTransparency = 0.2
     island.BorderSizePixel = 0
@@ -212,17 +218,18 @@ local function createDynamicIsland()
     island.Parent = screenGui
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(1, 0)
+    corner.CornerRadius = UDim.new(0, 18)
     corner.Parent = island
 
     local dot = Instance.new("Frame")
     dot.Name = "StatusDot"
     dot.AnchorPoint = Vector2.new(0, 0.5)
-    dot.Position = UDim2.new(0, 13, 0.5, 0)
+    dot.Position = UDim2.new(0, 12, 0.5, 0)
     dot.Size = UDim2.new(0, 10, 0, 10)
-    dot.BackgroundColor3 = Color3.fromRGB(255, 69, 58)
+    dot.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
     dot.BorderSizePixel = 0
     dot.Parent = island
+    
     local dotCorner = Instance.new("UICorner")
     dotCorner.CornerRadius = UDim.new(1, 0)
     dotCorner.Parent = dot
@@ -230,29 +237,27 @@ local function createDynamicIsland()
     local label = Instance.new("TextLabel")
     label.Name = "StatusLabel"
     label.BackgroundTransparency = 1
-    label.Size = UDim2.new(1, -45, 1, 0)
-    label.Position = UDim2.new(0, 31, 0, 0)
+    label.Size = UDim2.new(1, -30, 1, 0)
+    label.Position = UDim2.new(0, 28, 0, 0)
     label.Font = Enum.Font.GothamBold
-    label.TextSize = 16
+    label.TextSize = 13
     label.TextColor3 = Color3.fromRGB(255, 255, 255)
-    label.TextTransparency = 1
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Text = ""
+    label.Text = "MrGhost Hub Loaded..."
     label.Parent = island
 
-    local function popStatus(text, holdTime)
-        holdTime = holdTime or 1.5
-        label.Text = text
-        TweenService:Create(island, TweenInfo.new(0.35), {Size = UDim2.new(0, 200, 0, 36)}):Play()
-        TweenService:Create(label, TweenInfo.new(0.2), {TextTransparency = 0}):Play()
-        task.wait(holdTime)
-        TweenService:Create(label, TweenInfo.new(0.15), {TextTransparency = 1}):Play()
-        TweenService:Create(island, TweenInfo.new(0.3), {Size = UDim2.new(0, 36, 0, 36)}):Play()
+    local function updateStatus(text, color)
+        pcall(function()
+            label.Text = text
+            if color then
+                dot.BackgroundColor3 = color
+            end
+        end)
     end
-    return popStatus
+    return updateStatus
 end
 
-local popStatus = createDynamicIsland()
+local updateStatus = createDynamicIsland()
 
 local function GetCommF()
     if ReplicatedStorage:FindFirstChild("CommF_") then
@@ -279,10 +284,11 @@ local function runMainScript()
                 success = true
                 
                 getgenv().TotalFruitCollected = getgenv().TotalFruitCollected + 1
+                updateStatus("Stored: " .. originalName, Color3.fromRGB(255, 200, 0))
                 sendWebhookNotification("🍎 LỤM TRÁI THÀNH CÔNG!", {
                     {name = "📦 Tên Trái", value = "`" .. tostring(originalName) .. "`", inline = true},
                     {name = "📊 Tổng Đã Lụm", value = "`" .. getgenv().TotalFruitCollected .. " Trái`", inline = true}
-                }, 16776960) -- Vàng
+                }, 16776960)
             end
         end)
         return success
@@ -334,7 +340,7 @@ local function runMainScript()
     end
 
     local function Hop()
-        popStatus("Finding server...", 1.5)
+        updateStatus("Finding new server...", Color3.fromRGB(0, 150, 255))
         local success, data = pcall(function()
             return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
         end)
@@ -349,7 +355,7 @@ local function runMainScript()
             local targetServer = servers[math.random(1, #servers)]
             sendWebhookNotification("🔄 ĐANG CHUYỂN SERVER (HOP)", {
                 {name = "🌐 Trạng thái", value = "`Không tìm thấy trái, đang đổi sang Server mới...`", inline = false}
-            }, 3447003) -- Xanh dương
+            }, 3447003)
             TeleportService:TeleportToPlaceInstance(game.PlaceId, targetServer, player)
             return true
         end
@@ -372,7 +378,7 @@ local function runMainScript()
 
             local fruit = FindFruit()
             if fruit and fruit:FindFirstChild("Handle") then
-                popStatus("Found: " .. fruit.Name, 1.5)
+                updateStatus("Found: " .. fruit.Name, Color3.fromRGB(0, 255, 0))
                 local hrp = player.Character.HumanoidRootPart
                 hrp.CFrame = fruit.Handle.CFrame + Vector3.new(0, 3, 0)
                 task.wait(0.5)
@@ -382,7 +388,9 @@ local function runMainScript()
                 task.wait(0.5)
             else
                 if Settings.AutoHop then
+                    -- Đếm ngược chuẩn phong cách video cũ (hiện lên màn hình)
                     for i = Settings.HopDelay, 1, -1 do
+                        updateStatus("No fruit... hopping (" .. i .. ")", Color3.fromRGB(255, 69, 58))
                         task.wait(1)
                     end
                     Hop()
